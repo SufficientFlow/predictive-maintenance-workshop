@@ -1,0 +1,14 @@
+{
+  "level": 1,
+  "title": "Spot it",
+  "duration": 180,
+  "seed": 101,
+  "controls": { "log": false, "engineers": false },
+  "machines": [
+    { "id": 1001, "temp": 54, "rpm": 2300 }
+  ],
+  "events": [
+    { "at": 25, "machine": 1001, "kind": "spike" },
+    { "at": 80, "machine": 1001, "kind": "creep" }
+  ]
+}

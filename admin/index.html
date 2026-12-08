@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Host · Be the Model</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .admin { padding: 32px 40px; max-width: 1500px; }
+    .admin-head { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; flex-wrap: wrap; }
+    .status { color: var(--muted); font-family: var(--mono); }
+    .status b { color: var(--text); }
+    .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 20px 0 8px; padding: 16px 20px; }
+    .controls .spacer { flex: 1; }
+    .controls select { background: var(--inset); color: var(--text); border: 1px solid var(--border-strong); border-radius: 4px; padding: 9px; font: 14px var(--body); }
+    .controls label { color: var(--muted); font-size: 14px; display: flex; gap: 6px; align-items: center; }
+    .boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; margin-top: 20px; }
+    .boards .table-card { margin: 0; padding: 18px 22px; }
+    .boards td { font-size: 16px; padding: 9px 8px; }
+    .boards th { padding: 8px; }
+    .boards th:not(:first-child), .boards td:not(:first-child) { width: auto; }
+    .boards td.rank { width: 36px; color: var(--muted); }
+    .boards td.pts { text-align: right; font-family: var(--mono); }
+    .boards td.act { width: 60px; text-align: right; }
+    .boards tr.is-hidden td { opacity: 0.4; text-decoration: line-through; }
+    .boards tr.is-hidden td.act { opacity: 1; text-decoration: none; }
+    .link { background: none; border: 0; padding: 0; color: var(--muted); font-size: 13px; text-decoration: underline; }
+    .open { outline: 2px solid var(--text); outline-offset: 2px; }
+    .empty { color: var(--muted); font-size: 14px; padding: 10px 8px; }
+    body.projector .host-only { display: none !important; }
+    body.projector .title-l { font-size: 56px; }
+    body.projector .boards td { font-size: 22px; padding: 12px 8px; }
+  </style>
+</head>
+<body>
+<main class="admin">
+  <div class="admin-head">
+    <h1 class="title-l">Leaderboard</h1>
+    <p id="status" class="status host-only">Loading…</p>
+  </div>
+
+  <div class="panel controls host-only">
+    <button class="btn-primary" data-open="1">Open level 1</button>
+    <button class="btn-primary" data-open="2">Open level 2</button>
+    <button class="btn-primary" data-open="3">Open level 3</button>
+    <span class="spacer"></span>
+    <label>Workshop <select id="round"></select></label>
+    <button id="new-round" class="btn-ghost">New workshop</button>
+    <label><input id="projector" type="checkbox"> Projector view</label>
+  </div>
+  <p class="hint host-only">
+    Opening a level starts it for every player who is waiting. Players who are still busy, or join late, start it themselves.
+    "New workshop" sends everyone back to the nickname screen. Earlier results stay saved: pick them under Workshop.
+  </p>
+
+  <div class="boards">
+    <section class="panel table-card"><h3>Total</h3><table class="table"><tbody id="board-total"></tbody></table></section>
+    <section class="panel table-card"><h3 id="title-1">Level 1</h3><table class="table"><tbody id="board-1"></tbody></table></section>
+    <section class="panel table-card"><h3 id="title-2">Level 2</h3><table class="table"><tbody id="board-2"></tbody></table></section>
+    <section class="panel table-card"><h3 id="title-3">Level 3</h3><table class="table"><tbody id="board-3"></tbody></table></section>
+  </div>
+</main>
+
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  let viewRound = null;   // null = the current workshop
+  let state = null;
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;   // nicknames always go in as text
+    return e;
+  }
+
+  async function api(path, options) {
+    const res = await fetch(path, { cache: 'no-store', ...options });
+    if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+    return res.json();
+  }
+
+  async function refresh() {
+    try {
+      state = await api(`/api/admin/state${viewRound ? `?round=${viewRound}` : ''}`);
+      render();
+    } catch (err) {
+      $('status').textContent = `Can't reach the server (${err.message}). Retrying…`;
+    }
+  }
+
+  function render() {
+    const s = state;
+    const open = s.openLevel ? `level ${s.openLevel} open` : 'no level open yet';
+    $('status').replaceChildren(
+      'Workshop ', el('b', null, s.round), ` · ${open} · `,
+      el('b', null, s.connected), ' connected · ', el('b', null, s.playing), ' playing',
+    );
+    for (const b of document.querySelectorAll('[data-open]')) b.classList.toggle('open', Number(b.dataset.open) === s.openLevel);
+    for (const n of [1, 2, 3]) $(`title-${n}`).textContent = `Level ${n} · ${s.titles[n]}`;
+
+    const select = $('round');
+    const options = s.rounds.map((r) => `${r}`).join();
+    if (select.dataset.options !== options) {
+      select.replaceChildren(...s.rounds.map((r) => {
+        const o = el('option', null, r === s.round ? `${r} (current)` : String(r));
+        o.value = r;
+        return o;
+      }));
+      select.dataset.options = options;
+    }
+    select.value = s.viewRound;
+
+    const projector = document.body.classList.contains('projector');
+    for (const key of ['total', '1', '2', '3']) {
+      const rows = s.boards[key].filter((r) => !(projector && r.hidden));
+      let rank = 0;
+      $(`board-${key}`).replaceChildren(...rows.map((r) => {
+        if (!r.hidden) rank++;
+        const tr = el('tr', [r.isModel ? 'model-row' : '', r.hidden ? 'is-hidden' : ''].join(' '));
+        if (r.isModel) tr.style.color = 'var(--model)';
+        const name = key === 'total' && r.levels < 3 ? `${r.nickname} (${r.levels}/3)` : r.nickname;
+        tr.append(el('td', 'rank', r.hidden ? '' : rank), el('td', null, name), el('td', 'pts', r.points));
+        const act = el('td', 'act host-only');
+        if (r.playerId) {
+          const b = el('button', 'link', r.hidden ? 'Show' : 'Hide');
+          b.title = r.hidden ? 'Show this nickname again' : 'Hide this nickname from the leaderboard';
+          b.onclick = async () => {
+            await api(`/api/admin/players/${encodeURIComponent(r.playerId)}/hidden`, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hidden: !r.hidden }),
+            });
+            refresh();
+          };
+          act.append(b);
+        }
+        tr.append(act);
+        return tr;
+      }));
+    }
+  }
+
+  for (const b of document.querySelectorAll('[data-open]')) {
+    b.onclick = async () => {
+      const n = Number(b.dataset.open);
+      if (state?.openLevel >= n && !confirm(`Level ${n} has already been opened. Open it again?`)) return;
+      await api(`/api/admin/open/${n}`, { method: 'POST' });
+      refresh();
+    };
+  }
+  $('new-round').onclick = async () => {
+    if (!confirm('Start a new workshop? Everyone goes back to the nickname screen. Results so far stay saved.')) return;
+    viewRound = null;
+    await api('/api/admin/new-round', { method: 'POST' });
+    refresh();
+  };
+  $('round').onchange = (e) => {
+    viewRound = Number(e.target.value) === state.round ? null : Number(e.target.value);
+    refresh();
+  };
+  $('projector').onchange = (e) => {
+    document.body.classList.toggle('projector', e.target.checked);
+    if (state) render();
+  };
+  document.addEventListener('keydown', (e) => {   // Esc leaves projector view
+    if (e.key === 'Escape' && $('projector').checked) $('projector').click();
+  });
+
+  refresh();
+  setInterval(refresh, 3000);
+</script>
+</body>
+</html>

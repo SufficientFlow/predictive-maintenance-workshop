@@ -93,8 +93,16 @@ function handle(msg) {
       break;
 
     case 'level_end':
-      showResults(msg, game);
+      showResults(msg, game, () => conn.send({ type: 'start' }));
       show('results');
+      break;
+
+    case 'reset':
+      // The host started a new workshop: back to the nickname screen.
+      localStorage.removeItem('nickname');
+      game = null;
+      $('nickname').value = '';
+      show('join');
       break;
   }
 }

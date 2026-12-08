@@ -8,10 +8,10 @@ let replays = [];
 let yRange = [35, 95];
 let duration = 180;
 
-export function showResults(msg, game) {
+export function showResults(msg, game, onStart) {
   const { you, model } = msg;
-  yRange = game?.yRange ?? yRange;
-  duration = game?.duration ?? duration;
+  yRange = msg.yRange ?? game?.yRange ?? yRange;
+  duration = msg.duration ?? game?.duration ?? duration;
   $('res-title').textContent = `Level ${msg.level} complete: you vs the model`;
 
   const dash = (v) => (v == null ? '–' : String(v));
@@ -43,6 +43,12 @@ export function showResults(msg, game) {
   $('res-next').textContent = msg.nextLevel
     ? `Waiting for the host to start level ${msg.nextLevel}.`
     : 'Shift over. Check the leaderboard on the big screen.';
+  const start = $('res-start');
+  start.hidden = !msg.startLevel;
+  start.textContent = `Start level ${msg.startLevel}`;
+  start.onclick = () => { start.disabled = true; onStart(); };
+  start.disabled = false;
+  $('res-next').hidden = !start.hidden;
 
   requestAnimationFrame(redrawReplays); // canvases need to be on screen to have a size
 }

@@ -1,0 +1,19 @@
+{
+  "level": 2,
+  "title": "Check the context",
+  "duration": 180,
+  "seed": 202,
+  "controls": { "log": true, "engineers": false },
+  "machines": [
+    { "id": 1001, "temp": 53, "rpm": 2200 },
+    { "id": 1002, "temp": 50, "rpm": 1500 },
+    { "id": 1003, "temp": 56, "rpm": 3100 },
+    { "id": 1004, "temp": 51, "rpm": 2700 }
+  ],
+  "events": [
+    { "at": 20, "machine": 1002, "kind": "bump", "log": ["engineer", "Testing #{m}, its temperature will move for a bit."] },
+    { "at": 55, "machine": 1003, "kind": "creep" },
+    { "at": 95, "machine": 1001, "kind": "climb", "rpm": 900, "log": ["engineer", "Raising RPM on #{m}."] },
+    { "at": 135, "machine": null, "kind": "warm", "indoor": 24, "log": ["system", "Indoor temperature higher than expected."] }
+  ]
+}

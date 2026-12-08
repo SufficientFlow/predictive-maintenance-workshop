@@ -1,0 +1,19 @@
+{
+  "level": 3,
+  "title": "Act on it",
+  "duration": 180,
+  "seed": 303,
+  "controls": { "log": true, "engineers": true },
+  "machines": [
+    { "id": 1001, "temp": 54, "rpm": 2300 },
+    { "id": 1002, "temp": 51, "rpm": 1500 },
+    { "id": 1003, "temp": 55, "rpm": 4100 },
+    { "id": 1004, "temp": 52, "rpm": 3100 }
+  ],
+  "events": [
+    { "at": 20, "machine": 1003, "kind": "wobble", "report": "Fixed a cracked fan blade on #{m}. Its temperature wobbled before it started to climb." },
+    { "at": 75, "machine": 1002, "kind": "spike" },
+    { "at": 85, "machine": 1004, "kind": "wobble", "report": "Fixed a cracked fan blade on #{m}. Same wobble as before." },
+    { "at": 100, "machine": 1001, "kind": "surge", "report": "Replaced a failed cooling pump on #{m}." }
+  ]
+}

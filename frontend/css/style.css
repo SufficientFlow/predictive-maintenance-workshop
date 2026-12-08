@@ -124,9 +124,6 @@ button:disabled { opacity: 0.35; cursor: not-allowed; }
 .replay canvas { display: block; width: 100%; height: 160px; background: var(--inset); margin-top: 14px; }
 #res-next { margin-top: 28px; }
 
-/* Leaderboard */
-.board td { font-size: 22px; }
-.board .model-row td { color: var(--model); }
 
 /* Mock server dev bar (only shown with ?mock) */
 .mockbar {
