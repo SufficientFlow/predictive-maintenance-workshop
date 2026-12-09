@@ -3,6 +3,8 @@ services:
     build: .
     ports:
       - "${PORT:-8000}:8000"
+    environment:
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}   # set in .env locally, or in Coolify's Environment Variables
     env_file:
       - path: .env
         required: false
