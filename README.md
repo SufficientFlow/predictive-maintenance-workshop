@@ -23,7 +23,8 @@ On startup the model trains and plays all three levels (about 2 seconds). Its sc
 3. When everyone has their results, press **Open level 2**, and later **Open level 3**. Players see a short guide to what's new in that level under their results, with a "Start level N" button, so everyone starts once they've read it. Players still busy with the previous level get the same button when they finish.
 4. **Projector view** hides the host controls and the hidden nicknames, so you can put the leaderboard on the big screen. Press Esc to leave it.
 5. **Hide** takes an offensive nickname off the leaderboard. That player can keep playing.
-6. Before the next group, press **New workshop**. Everyone goes back to the nickname screen. Older results stay saved: choose them under "Workshop".
+6. After level 3, players get a short feedback poll under their results: a 1–5 rating for the presentation and for the game, plus an optional comment. The answers show at the bottom of `/admin`, without nicknames, and never in projector view. Players can change their answer until you start a new workshop.
+7. Before the next group, press **New workshop**. Everyone goes back to the nickname screen. Older results stay saved: choose them under "Workshop".
 
 Each player plays each level once per workshop, and only the first attempt counts. Refreshing the page resumes the run. A server restart ends any level in progress, though finished results are kept.
 
@@ -86,12 +87,13 @@ Server → browser (JSON, `type` field):
 
 | type | fields |
 | --- | --- |
-| `waiting` | `level`, `title`, `done` |
+| `waiting` | `level`, `title`, `done`, `feedback` (when `done`) |
 | `level_start` | `level`, `title`, `duration`, `yRange`, `controls: {log, engineers}`, `machines: [id]`, `history: {id: [[t, temp]]}` |
 | `tick` | `t`, `score`, `stats: [{label, value}]`, `engineers: [{name, machine, secondsLeft, total}]`, `machines: {id: {temp, rpm, status, flaggedAt, canFlag, canSend, canTurnOff}}` |
 | `log` | `t`, `kind: engineer \| system \| you`, `text` |
 | `flag_result` | `machine`, `correct`, `t` (levels 1–2 only) |
-| `level_end` | `level`, `nextLevel`, `startLevel`, `duration`, `yRange`, `you`/`model: {caught, faults, falseAlarms, avgDetect, score}`, `totals`, `replays: [{machine, temps, youAt, modelAt}]` |
+| `level_end` | `level`, `nextLevel`, `startLevel`, `duration`, `yRange`, `you`/`model: {caught, faults, falseAlarms, avgDetect, score}`, `totals`, `replays: [{machine, temps, youAt, modelAt}]`, `feedback: {answer}` (level 3 only) |
+| `feedback_saved` | `answer: {presentation, game, comment}` |
 | `reset` | the host started a new workshop |
 
-Browser → server: `join {nickname, playerId}`, `start`, `flag {machine}`, `send_engineer {machine}`, `turn_off {machine}`.
+Browser → server: `join {nickname, playerId}`, `start`, `flag {machine}`, `send_engineer {machine}`, `turn_off {machine}`, `feedback {presentation, game, comment}` (ratings 1–5).

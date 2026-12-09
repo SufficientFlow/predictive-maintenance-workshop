@@ -30,7 +30,8 @@
   <h2 id="wait-title" class="title-l">Connecting…</h2>
   <p id="wait-hint" class="tagline"></p>
   <div id="wait-brief" class="panel brief level-brief" hidden></div>
-  <div class="panel brief">
+  <div id="wait-poll" class="panel poll" hidden></div>
+  <div id="wait-patterns" class="panel brief">
     <h3>What to look for in the temperature graph</h3>
     <div class="brief-grid">
       <figure><canvas data-pattern="steady"></canvas><figcaption><b>Steady, moving slightly up and down</b><span>Normal</span></figcaption></figure>
@@ -83,6 +84,7 @@
       <tbody id="totals-body"></tbody>
     </table>
   </div>
+  <div id="res-poll" class="panel poll" hidden></div>
   <div id="replays"></div>
   <div id="res-brief" class="panel brief level-brief" hidden></div>
   <p id="res-next" class="muted"></p>

@@ -127,6 +127,22 @@ button:disabled { opacity: 0.35; cursor: not-allowed; }
 .replay canvas { display: block; width: 100%; height: 160px; background: var(--inset); margin-top: 14px; }
 #res-next { margin-top: 28px; }
 
+/* Feedback poll after level 3 */
+.poll { padding: 24px 28px; margin-top: 32px; }
+.poll > .muted, .poll form > .muted { margin: 8px 0 4px; }
+.poll .q { display: grid; grid-template-columns: 170px auto; justify-content: start; align-items: center; gap: 16px; margin-top: 16px; font-weight: 600; }
+.scale { display: flex; align-items: center; gap: 6px; }
+.scale small { color: var(--muted); font-size: 13px; margin: 0 4px; }
+.scale button { width: 44px; padding: 9px 0; background: transparent; border-color: var(--border-strong); color: var(--text); font-family: var(--mono); }
+.scale button.on { background: var(--you); border-color: var(--you); color: #14181c; }
+.poll label { display: block; margin: 22px 0 8px; font-weight: 600; }
+.poll textarea {
+  display: block; width: 100%; max-width: 760px; padding: 12px; resize: vertical; font: 15px/1.4 var(--body);
+  background: var(--inset); color: var(--text); border: 1px solid var(--border-strong); border-radius: 4px;
+}
+.poll textarea:focus, .scale button:focus-visible { outline: 2px solid var(--you); outline-offset: 1px; }
+.poll .send, .poll .btn-ghost { margin-top: 16px; min-width: 200px; }
+
 
 /* Mock server dev bar (only shown with ?mock) */
 .mockbar {

@@ -1,7 +1,7 @@
 // Talks to the game server. With ?mock in the URL it uses the in-browser mock instead.
 //
-// Server -> browser: waiting, level_start, tick, log, flag_result, level_end
-// Browser -> server: join, flag, send_engineer, turn_off
+// Server -> browser: waiting, level_start, tick, log, flag_result, level_end, feedback_saved
+// Browser -> server: join, start, flag, send_engineer, turn_off, feedback
 // See README.md for the fields in each message.
 
 export async function connect(onMessage) {

@@ -30,6 +30,15 @@
     .link { background: none; border: 0; padding: 0; color: var(--muted); font-size: 13px; text-decoration: underline; }
     .open { outline: 2px solid var(--text); outline-offset: 2px; }
     .empty { color: var(--muted); font-size: 14px; padding: 10px 8px; }
+    .feedback { margin-top: 20px; padding: 18px 22px 22px; }
+    .fb-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 40px; margin: 6px 0 18px; }
+    .fb-stat .avg { font: 500 28px var(--mono); margin: 4px 0 8px; }
+    .fb-stat .avg small { font-size: 15px; color: var(--muted); }
+    .dist { display: grid; grid-template-columns: 16px 1fr 28px; gap: 4px 8px; align-items: center; font: 13px var(--mono); color: var(--muted); }
+    .dist i { display: block; height: 8px; background: var(--you); border-radius: 2px; min-width: 1px; }
+    .fb-comments { list-style: none; margin: 0; padding: 0; }
+    .fb-comments li { padding: 12px 0; border-top: 1px solid var(--border); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .fb-comments .who { display: block; font: 12px var(--mono); color: var(--muted); margin-bottom: 4px; }
     body.projector .host-only { display: none !important; }
     body.projector .title-l { font-size: 56px; }
     body.projector .boards td { font-size: 22px; padding: 12px 8px; }
@@ -62,6 +71,13 @@
     <section class="panel table-card"><h3 id="title-2">Level 2</h3><table class="table"><tbody id="board-2"></tbody></table></section>
     <section class="panel table-card"><h3 id="title-3">Level 3</h3><table class="table"><tbody id="board-3"></tbody></table></section>
   </div>
+
+  <section class="panel feedback host-only">
+    <h3>Feedback poll <span id="fb-count" class="muted"></span></h3>
+    <p class="hint" style="margin-top: 6px">Players get the poll after level 3. Answers are anonymous and never shown in projector view.</p>
+    <div id="fb-stats" class="fb-stats"></div>
+    <ul id="fb-comments" class="fb-comments"></ul>
+  </section>
 </main>
 
 <script type="module">
@@ -113,6 +129,8 @@
     }
     select.value = s.viewRound;
 
+    renderFeedback(s.feedback ?? []);
+
     const projector = document.body.classList.contains('projector');
     for (const key of ['total', '1', '2', '3']) {
       const rows = s.boards[key].filter((r) => !(projector && r.hidden));
@@ -139,6 +157,35 @@
         return tr;
       }));
     }
+  }
+
+  function renderFeedback(list) {
+    $('fb-count').textContent = `· ${list.length} ${list.length === 1 ? 'answer' : 'answers'}`;
+    $('fb-stats').replaceChildren(...[['presentation', 'The presentation'], ['game', 'The game']].map(([key, label]) => {
+      const scores = list.map((f) => f[key]).filter((v) => v);
+      const avg = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : '–';
+      const box = el('div', 'fb-stat');
+      const big = el('div', 'avg', avg);
+      big.append(el('small', null, ` / 5 · ${scores.length} rated`));
+      const dist = el('div', 'dist');
+      for (let n = 5; n >= 1; n--) {
+        const count = scores.filter((v) => v === n).length;
+        const bar = el('i');
+        bar.style.width = scores.length ? `${(100 * count) / scores.length}%` : '0';
+        const track = el('span');
+        track.append(bar);
+        dist.append(el('span', null, n), track, el('span', null, count));
+      }
+      box.append(el('b', null, label), big, dist);
+      return box;
+    }));
+    const comments = list.filter((f) => f.comment);
+    $('fb-comments').replaceChildren(...(comments.length ? comments.map((f) => {
+      const li = el('li');
+      const time = new Date(f.updated_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      li.append(el('span', 'who', `${time} · presentation ${f.presentation ?? '–'}/5 · game ${f.game ?? '–'}/5`), f.comment);
+      return li;
+    }) : [el('li', 'empty', 'No comments yet.')]));
   }
 
   for (const b of document.querySelectorAll('[data-open]')) {

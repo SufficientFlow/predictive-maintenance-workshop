@@ -3,6 +3,7 @@
 import { drawChart, COLORS } from './chart.js';
 import { el } from './dashboard.js';
 import { renderBrief } from './briefs.js';
+import { renderPoll } from './poll.js';
 
 const $ = (id) => document.getElementById(id);
 let replays = [];
@@ -32,6 +33,8 @@ export function showResults(msg, game, onStart) {
       tableRow(['Total', String(sum('you')), String(sum('model'))], true),
     );
   }
+
+  renderPoll($('res-poll'), msg.feedback);
 
   replays = msg.replays.map((r) => {
     const card = el('div', 'panel replay');

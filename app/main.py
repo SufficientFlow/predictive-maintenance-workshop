@@ -104,7 +104,7 @@ def admin_page():
 def admin_state(round: int | None = None):
     r = round or hub.round
     return {**hub.status(), "viewRound": r, "rounds": sorted(set(hub.db.rounds()) | {hub.round}),
-            "boards": hub.leaderboards(r)}
+            "boards": hub.leaderboards(r), "feedback": hub.db.all_feedback(r)}
 
 
 @app.post("/api/admin/open/{level}", dependencies=admin)

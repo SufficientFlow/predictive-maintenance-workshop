@@ -1,4 +1,4 @@
-"""SQLite storage: players, results and a few settings. One file, standard library only."""
+"""SQLite storage: players, results, feedback and a few settings. One file, standard library only."""
 
 from __future__ import annotations
 
@@ -24,6 +24,15 @@ create table if not exists results (
     avg_detect    integer,
     finished_at   real not null,
     primary key (round, player_id, level)
+);
+create table if not exists feedback (
+    round         integer not null,
+    player_id     text not null,
+    presentation  integer,
+    game          integer,
+    comment       text not null default '',
+    updated_at    real not null,
+    primary key (round, player_id)
 );
 create table if not exists settings (
     key    text primary key,
@@ -87,3 +96,29 @@ class DB:
 
     def rounds(self) -> list[int]:
         return [r[0] for r in self.conn.execute("select distinct round from results order by round")]
+
+    def save_feedback(self, round_: int, player_id: str, presentation: int, game: int, comment: str) -> None:
+        # One answer per player per workshop; sending again replaces it.
+        self.conn.execute(
+            "insert into feedback (round, player_id, presentation, game, comment, updated_at) "
+            "values (?, ?, ?, ?, ?, ?) on conflict(round, player_id) do update set "
+            "presentation = excluded.presentation, game = excluded.game, "
+            "comment = excluded.comment, updated_at = excluded.updated_at",
+            (round_, player_id, presentation, game, comment, time.time()),
+        )
+
+    def get_feedback(self, round_: int, player_id: str) -> dict | None:
+        row = self.conn.execute(
+            "select presentation, game, comment from feedback where round = ? and player_id = ?",
+            (round_, player_id),
+        ).fetchone()
+        return dict(row) if row else None
+
+    def all_feedback(self, round_: int) -> list[dict]:
+        # No player IDs or nicknames: the host sees the answers anonymously.
+        rows = self.conn.execute(
+            "select presentation, game, comment, updated_at from feedback where round = ? "
+            "order by updated_at desc",
+            (round_,),
+        )
+        return [dict(r) for r in rows]

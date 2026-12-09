@@ -3,7 +3,7 @@
 Flow: the host opens a level from /admin. Every connected player who isn't mid-level and hasn't
 played it yet starts straight away. Players who join later, or finish the previous level later,
 start it on their own (a "Start level N" button on the results screen). Each player plays each
-level once per workshop round.
+level once per workshop round. After level 3 players get a short feedback poll.
 """
 
 from __future__ import annotations
@@ -20,6 +20,15 @@ from .db import DB
 from .engine import Level, Run, Y_RANGE
 
 log = logging.getLogger("hub")
+
+
+def clean_text(raw, limit: int) -> str:
+    text = "".join(ch for ch in str(raw or "") if ch.isprintable() or ch == "\n")
+    return text.strip()[:limit]
+
+
+def clean_rating(raw) -> int | None:
+    return raw if isinstance(raw, int) and not isinstance(raw, bool) and 1 <= raw <= 5 else None
 
 
 def clean_nickname(raw) -> str:
@@ -69,10 +78,11 @@ class Hub:
             return False
         return self.open_level not in self.db.scores(self.round, p.id)
 
-    def waiting_msg(self) -> dict:
+    def waiting_msg(self, p: Player) -> dict:
         nxt = self.open_level + 1
         if nxt > 3:
-            return {"type": "waiting", "level": 3, "title": self.levels[3].title, "done": True}
+            return {"type": "waiting", "level": 3, "title": self.levels[3].title, "done": True,
+                    "feedback": self.feedback(p)}
         return {"type": "waiting", "level": nxt, "title": self.levels[nxt].title, "done": False}
 
     async def join(self, ws: WebSocket, msg: dict) -> Player | None:
@@ -100,7 +110,7 @@ class Hub:
         elif self.can_start(p):
             await self.start_run(p)
         else:
-            await self.send(p, self.waiting_msg())
+            await self.send(p, self.waiting_msg(p))
         return p
 
     async def start_run(self, p: Player) -> None:
@@ -118,6 +128,9 @@ class Hub:
         if kind == "start":
             if self.can_start(p):
                 await self.start_run(p)
+            return
+        if kind == "feedback":
+            await self.save_feedback(p, msg)
             return
         run = p.run
         if not run or not run.playing:
@@ -163,7 +176,24 @@ class Hub:
 
     def end_msg(self, p: Player) -> dict:
         """Results, plus which level the player may start now (if any)."""
-        return {**p.last_end, "startLevel": self.open_level if self.can_start(p) else None}
+        msg = {**p.last_end, "startLevel": self.open_level if self.can_start(p) else None}
+        if msg["level"] == 3:
+            msg["feedback"] = self.feedback(p)
+        return msg
+
+    # ---- feedback poll ---------------------------------------------------------------------
+
+    def feedback(self, p: Player) -> dict:
+        """The player's earlier answer, so a refresh shows "thanks" instead of an empty form."""
+        return {"answer": self.db.get_feedback(self.round, p.id)}
+
+    async def save_feedback(self, p: Player, msg: dict) -> None:
+        presentation, game = clean_rating(msg.get("presentation")), clean_rating(msg.get("game"))
+        comment = clean_text(msg.get("comment"), 1000)
+        if presentation is None and game is None and not comment:
+            return
+        self.db.save_feedback(self.round, p.id, presentation, game, comment)
+        await self.send(p, {"type": "feedback_saved", **self.feedback(p)})
 
     # ---- the clock -------------------------------------------------------------------------
 

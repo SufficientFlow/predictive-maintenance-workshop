@@ -77,6 +77,7 @@ export function createMockServer(onMessage) {
   const scores = {};
   let joined = false;
   let nextLevel = 1;
+  let feedbackAnswer = null;   // the poll after level 3
   let L = null; // current level state
   let timer = null;
 
@@ -328,6 +329,7 @@ export function createMockServer(onMessage) {
       totals: L.n === 3
         ? [1, 2, 3].map((n) => ({ level: n, you: scores[n]?.you ?? null, model: scores[n]?.model ?? null }))
         : null,
+      feedback: L.n === 3 ? { answer: feedbackAnswer } : undefined,
       replays: L.machines
         .filter((m) => L.events.some((e) => e.machine === m && e.started))
         .map((m) => ({
@@ -366,7 +368,12 @@ export function createMockServer(onMessage) {
       if (msg.type === 'join') {
         joined = true;
         if (timer) sendLevelStart();
-        else emit({ type: 'waiting', level: Math.min(nextLevel, 3), title: LEVELS[Math.min(nextLevel, 3)].title, done: nextLevel > 3 });
+        else emit({ type: 'waiting', level: Math.min(nextLevel, 3), title: LEVELS[Math.min(nextLevel, 3)].title, done: nextLevel > 3, feedback: { answer: feedbackAnswer } });
+        return;
+      }
+      if (msg.type === 'feedback') {
+        feedbackAnswer = { presentation: msg.presentation, game: msg.game, comment: msg.comment };
+        emit({ type: 'feedback_saved', answer: feedbackAnswer });
         return;
       }
       if (!timer) return;

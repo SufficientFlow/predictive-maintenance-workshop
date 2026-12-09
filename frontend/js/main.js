@@ -6,6 +6,7 @@ import { buildDashboard, renderTick, redrawGraphs, addLog } from './dashboard.js
 import { showResults, redrawReplays } from './results.js';
 import { drawChart } from './chart.js';
 import { renderBrief } from './briefs.js';
+import { setupPoll, renderPoll, pollSaved } from './poll.js';
 
 const $ = (id) => document.getElementById(id);
 const SCREENS = ['join', 'waiting', 'room', 'results'];
@@ -32,12 +33,15 @@ function playerId() {
 }
 
 const conn = await connect(handle);
+setupPoll((msg) => conn.send(msg));
 
 function join(nickname) {
   $('wait-nick').textContent = nickname;
   $('wait-title').textContent = 'Connecting…';
   $('wait-hint').textContent = '';
   $('wait-brief').hidden = true;
+  renderPoll($('wait-poll'), null);
+  $('wait-patterns').hidden = false;
   show('waiting');
   conn.send({ type: 'join', nickname, playerId: playerId() });
 }
@@ -50,6 +54,8 @@ function handle(msg) {
         : `Waiting for the host to start level ${msg.level}: ${msg.title}`;
       $('wait-hint').textContent = msg.done ? '' : HINTS[msg.level] ?? '';
       renderBrief($('wait-brief'), msg.done ? null : msg.level);
+      renderPoll($('wait-poll'), msg.done ? msg.feedback : null);
+      $('wait-patterns').hidden = msg.done;
       show('waiting');
       break;
 
@@ -96,6 +102,10 @@ function handle(msg) {
     case 'level_end':
       showResults(msg, game, () => conn.send({ type: 'start' }));
       show('results');
+      break;
+
+    case 'feedback_saved':
+      pollSaved(msg);
       break;
 
     case 'reset':
