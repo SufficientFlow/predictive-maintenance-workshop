@@ -45,7 +45,7 @@ The same `docker compose up -d --build` works on any machine with Docker. Player
 | --- | --- |
 | Level scripts (timings, events, log messages) | `levels/level1.json` … `level3.json` |
 | Game rules and scoring | `app/engine.py` |
-| The model (Isolation Forest, trained only on normal data) | `app/model.py` |
+| The model (anomaly detector trained only on normal data; reads temperatures and the indoor sensor, never the log) | `app/model.py` |
 | Players, host controls, the one-second clock | `app/hub.py` |
 | Database | `app/db.py` |
 | Web server, WebSocket, admin login | `app/main.py` |
@@ -55,6 +55,22 @@ The same `docker compose up -d --build` works on any machine with Docker. Player
 Each level's noise comes from its `seed`, so every player and the model see exactly the same data. Machine numbers are shuffled per player. Correct answers and upcoming events never reach the browser.
 
 After editing a level file, restart the container. The model replays the levels on startup, so its scores always match the current scripts.
+
+Event kinds you can use in a level file (`amount` is optional and sets the size):
+
+| Kind | What the graph does | Fault? |
+| --- | --- | --- |
+| `creep` | Slowly builds up, faster and faster | Yes, breaks after 45 s |
+| `climb` | Small jump, then keeps climbing (use with `rpm`) | Yes |
+| `wobble` | Starts shaking, then climbs | Yes |
+| `surge` | Climbs fast straight away | Yes |
+| `spike` | 3-second spike | No |
+| `bump` | Rises for 15 s, then falls back | No |
+| `settle` | Warms a few degrees, then stays flat (use with `rpm` and a log line) | No |
+| `jitter` | Shakes for 40 s without climbing (a bad sensor, explain it in the log) | No |
+| `warm` | Every machine warms 3 °C over 20 s (use with `indoor` and a log line) | No |
+
+The model can't read the log, so `bump`, `settle` and `jitter` fool it. That's where players can beat it.
 
 ## Frontend without the server
 

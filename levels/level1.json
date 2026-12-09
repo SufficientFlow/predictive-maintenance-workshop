@@ -8,7 +8,9 @@
     { "id": 1001, "temp": 54, "rpm": 2300 }
   ],
   "events": [
-    { "at": 25, "machine": 1001, "kind": "spike" },
-    { "at": 80, "machine": 1001, "kind": "creep" }
+    { "at": 18, "machine": 1001, "kind": "spike" },
+    { "at": 44, "machine": 1001, "kind": "spike", "amount": 11 },
+    { "at": 62, "machine": 1001, "kind": "creep" },
+    { "at": 120, "machine": 1001, "kind": "wobble" }
   ]
 }

@@ -11,9 +11,13 @@
     { "id": 1004, "temp": 51, "rpm": 2700 }
   ],
   "events": [
-    { "at": 20, "machine": 1002, "kind": "bump", "log": ["engineer", "Testing #{m}, its temperature will move for a bit."] },
-    { "at": 55, "machine": 1003, "kind": "creep" },
-    { "at": 95, "machine": 1001, "kind": "climb", "rpm": 900, "log": ["engineer", "Raising RPM on #{m}."] },
-    { "at": 135, "machine": null, "kind": "warm", "indoor": 24, "log": ["system", "Indoor temperature higher than expected."] }
+    { "at": 15, "machine": 1002, "kind": "bump", "log": ["engineer", "Testing #{m}, its temperature will move for a bit."] },
+    { "at": 30, "machine": 1003, "kind": "creep" },
+    { "at": 52, "machine": 1004, "kind": "spike" },
+    { "at": 68, "machine": 1001, "kind": "settle", "amount": 7, "rpm": 600, "log": ["engineer", "Raising RPM on #{m}. It will run a few degrees warmer."] },
+    { "at": 92, "machine": 1004, "kind": "climb", "rpm": 900, "log": ["engineer", "Raising RPM on #{m}."] },
+    { "at": 112, "machine": null, "kind": "warm", "indoor": 24, "log": ["system", "Indoor temperature higher than expected."] },
+    { "at": 125, "machine": 1002, "kind": "creep" },
+    { "at": 138, "machine": 1003, "kind": "jitter", "log": ["system", "Temperature sensor on #{m} is acting up. Readings may jump."] }
   ]
 }

@@ -21,6 +21,9 @@ FLAG_COOLDOWN = 3       # levels 1-2: seconds before a machine can be flagged ag
 FLAG_HOLD = 30          # level 3: seconds a flag stays on a machine
 Y_RANGE = [35, 95]
 FAULTS = {"creep", "climb", "wobble", "surge"}
+# Everything else is a red herring: spike, bump, warm, settle (warms up a few degrees, then holds)
+# and jitter (a noisy sensor that looks like a wobble but never climbs).
+JITTER_SECONDS = 40
 DEFAULT_REPORTS = {
     "creep": "Replaced a worn bearing on #{m}.",
     "climb": "Fixed the cooling pump on #{m}. It could not keep up at high RPM.",
@@ -35,19 +38,22 @@ def make_noise(rng: np.random.Generator, n: int, amp: float = 1.0) -> np.ndarray
     return (rng.random(n) + rng.random(n) + rng.random(n) - 1.5) * amp
 
 
-def offset_for(kind: str, p: float) -> float:
+def offset_for(kind: str, p: float, amount: float | None = None) -> float:
     """Temperature added by an event after p seconds of progress."""
     s = min(1.0, p / FAULT_SECONDS)
     if kind == "spike":
-        return 16 * math.sin(math.pi * p / 6) if p < 6 else 0.0
+        return (amount or 16) * math.sin(math.pi * p / 4) if p < 4 else 0.0
     if kind == "bump":
-        return 9 * math.sin(math.pi * p / 30) if p < 30 else 0.0
+        return (amount or 9) * math.sin(math.pi * p / 30) if p < 30 else 0.0
+    if kind == "settle":
+        r = min(1.0, p / 12)
+        return (amount or 6) * r * r * (3 - 2 * r)
     if kind == "warm":
         return min(3.0, p * 0.15)
     if kind == "creep":
         return 30 * s**1.6
     if kind == "climb":
-        return 6 * min(1.0, p / 6) + 26 * s**1.4
+        return 4 * min(1.0, p / 8) + 28 * s**1.5
     if kind == "wobble":
         return 16 * s**1.4
     if kind == "surge":
@@ -117,6 +123,7 @@ class Event:
     report: str | None = None
     rpm: int = 0
     indoor: int | None = None
+    amount: float | None = None
     started: bool = False
     progress: int = 0
     resolved: bool = False
@@ -164,6 +171,7 @@ class Run:
                 kind=e["kind"], at=e["at"],
                 machine=by_script_id[e["machine"]] if e.get("machine") is not None else None,
                 log=e.get("log"), report=e.get("report"), rpm=e.get("rpm", 0), indoor=e.get("indoor"),
+                amount=e.get("amount"),
             )
             for e in level.events
         ]
@@ -217,7 +225,7 @@ class Run:
     def _resolve(self, e: Event, m: Machine) -> None:
         e.resolved = True
         e.fixed_at = self.t
-        e.fix_offset = offset_for(e.kind, e.progress)
+        e.fix_offset = offset_for(e.kind, e.progress, e.amount)
         if e.rpm:
             m.rpm = m.base_rpm
 
@@ -250,6 +258,14 @@ class Run:
                 if g.left <= 0:
                     self._finish_visit(g)
 
+        for e in self.events:
+            # Faults freeze while their machine is off or being fixed. Red herrings and events
+            # for the whole hall just carry on.
+            if not e.started or e.resolved or e.broken:
+                continue
+            if not e.fault or e.machine is None or e.machine.status == "running":
+                e.progress += 1
+
         for m in self.machines:
             offset = 0.0
             wobble = 0.0
@@ -259,11 +275,11 @@ class Run:
                 if e.resolved:
                     offset += e.fix_offset * max(0.0, 1 - (t - e.fixed_at) / 8)
                     continue
-                if m.status == "running" and not e.broken:
-                    e.progress += 1     # faults freeze while a machine is off or being fixed
-                offset += offset_for(e.kind, e.progress)
+                offset += offset_for(e.kind, e.progress, e.amount)
                 if e.kind == "wobble":
                     wobble += 6 * min(1.0, e.progress / FAULT_SECONDS)
+                elif e.kind == "jitter" and e.progress < JITTER_SECONDS:
+                    wobble += (e.amount or 3) * min(1.0, e.progress / 6)
 
             if m.live:
                 target = m.base + offset + self._noise(m, t) + wobble * float(self.L.wobble_noise[m.slot][t + WARMUP])

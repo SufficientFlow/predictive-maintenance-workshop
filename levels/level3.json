@@ -11,9 +11,14 @@
     { "id": 1004, "temp": 52, "rpm": 3100 }
   ],
   "events": [
-    { "at": 20, "machine": 1003, "kind": "wobble", "report": "Fixed a cracked fan blade on #{m}. Its temperature wobbled before it started to climb." },
-    { "at": 75, "machine": 1002, "kind": "spike" },
-    { "at": 85, "machine": 1004, "kind": "wobble", "report": "Fixed a cracked fan blade on #{m}. Same wobble as before." },
-    { "at": 100, "machine": 1001, "kind": "surge", "report": "Replaced a failed cooling pump on #{m}." }
+    { "at": 15, "machine": 1003, "kind": "wobble", "report": "Fixed a cracked fan blade on #{m}. Its temperature wobbled before it started to climb." },
+    { "at": 35, "machine": 1002, "kind": "jitter", "log": ["system", "Temperature sensor on #{m} is acting up. Readings may jump."] },
+    { "at": 58, "machine": 1004, "kind": "spike" },
+    { "at": 66, "machine": 1001, "kind": "settle", "amount": 7, "rpm": 600, "log": ["engineer", "Raising RPM on #{m}. It will run a few degrees warmer."] },
+    { "at": 80, "machine": 1004, "kind": "wobble", "report": "Fixed a cracked fan blade on #{m}. Same wobble as before." },
+    { "at": 86, "machine": 1002, "kind": "surge", "report": "Replaced a failed cooling pump on #{m}." },
+    { "at": 108, "machine": null, "kind": "warm", "indoor": 24, "log": ["system", "Indoor temperature higher than expected."] },
+    { "at": 122, "machine": 1003, "kind": "creep", "report": "Replaced a worn bearing on #{m}. Same machine as before, it needed more than the fan." },
+    { "at": 140, "machine": 1001, "kind": "bump", "log": ["engineer", "Testing #{m}, its temperature will move for a bit."] }
   ]
 }
