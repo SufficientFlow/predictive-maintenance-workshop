@@ -60,6 +60,9 @@ button:disabled { opacity: 0.35; cursor: not-allowed; }
 .brief canvas { display: block; width: 100%; height: 90px; background: var(--inset); }
 .brief figcaption { margin-top: 10px; display: flex; flex-direction: column; }
 .brief figcaption span { color: var(--muted); }
+.level-brief { margin: 20px 0; }
+.level-brief ul { margin: 12px 0 0; padding-left: 20px; }
+.level-brief li { margin: 8px 0; line-height: 1.45; }
 
 /* Control room: fills the screen, graphs take whatever height is left */
 #screen-room { display: flex; flex-direction: column; height: 100vh; min-height: 620px; }

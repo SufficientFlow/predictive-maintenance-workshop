@@ -2,6 +2,7 @@
 
 import { drawChart, COLORS } from './chart.js';
 import { el } from './dashboard.js';
+import { renderBrief } from './briefs.js';
 
 const $ = (id) => document.getElementById(id);
 let replays = [];
@@ -40,6 +41,7 @@ export function showResults(msg, game, onStart) {
   });
   $('replays').replaceChildren(...replays.map((r) => r.card));
 
+  renderBrief($('res-brief'), msg.nextLevel);
   $('res-next').textContent = msg.nextLevel
     ? `Waiting for the host to start level ${msg.nextLevel}.`
     : 'Shift over. Check the leaderboard on the big screen.';

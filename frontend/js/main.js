@@ -5,13 +5,12 @@ import { connect } from './connection.js';
 import { buildDashboard, renderTick, redrawGraphs, addLog } from './dashboard.js';
 import { showResults, redrawReplays } from './results.js';
 import { drawChart } from './chart.js';
+import { renderBrief } from './briefs.js';
 
 const $ = (id) => document.getElementById(id);
 const SCREENS = ['join', 'waiting', 'room', 'results'];
 const HINTS = {
   1: 'One machine. Press "Flag anomaly" as soon as you think a fault is developing. Blips that settle by themselves are not faults.',
-  2: 'Four machines and an activity log. Engineers and the system explain some odd readings. The model can\'t read the log, but you can.',
-  3: 'Two engineers. Send one to fix a machine, or turn a machine off to stop a fault getting worse. Flag results stay hidden until the level ends.',
 };
 
 let game = null;
@@ -38,6 +37,7 @@ function join(nickname) {
   $('wait-nick').textContent = nickname;
   $('wait-title').textContent = 'Connecting…';
   $('wait-hint').textContent = '';
+  $('wait-brief').hidden = true;
   show('waiting');
   conn.send({ type: 'join', nickname, playerId: playerId() });
 }
@@ -49,6 +49,7 @@ function handle(msg) {
         ? 'Shift over. Thanks for playing!'
         : `Waiting for the host to start level ${msg.level}: ${msg.title}`;
       $('wait-hint').textContent = msg.done ? '' : HINTS[msg.level] ?? '';
+      renderBrief($('wait-brief'), msg.done ? null : msg.level);
       show('waiting');
       break;
 

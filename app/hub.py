@@ -95,10 +95,10 @@ class Hub:
 
         if p.run and p.run.playing:
             await self.send(p, p.run.level_start_msg(), *p.run.logs, p.run.tick_msg())
+        elif p.last_end:
+            await self.send(p, self.end_msg(p))   # results, with a Start button if the next level is open
         elif self.can_start(p):
             await self.start_run(p)
-        elif p.last_end:
-            await self.send(p, self.end_msg(p))
         else:
             await self.send(p, self.waiting_msg())
         return p
@@ -196,7 +196,13 @@ class Hub:
         self.db.set("open_level", n)
         log.info("Host opened level %s", n)
         for p in list(self.players.values()):
-            if p.ws and self.can_start(p):
+            if not (p.ws and self.can_start(p)):
+                continue
+            if p.last_end:
+                # On the results screen: show the next level's guide and a Start button, so
+                # nobody gets pulled into a level before they've read what's new.
+                await self.send(p, self.end_msg(p))
+            else:
                 await self.start_run(p)
 
     async def new_round(self) -> None:

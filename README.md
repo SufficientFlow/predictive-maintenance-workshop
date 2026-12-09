@@ -20,7 +20,7 @@ On startup the model trains and plays all three levels (about 2 seconds). Its sc
 
 1. Show the join link or QR code. Players enter a nickname and wait.
 2. In `/admin`, press **Open level 1**. Everyone who is waiting starts at once.
-3. After the results screen, press **Open level 2**, then **Open level 3**. Players who are still busy, or join late, get a "Start level N" button instead.
+3. When everyone has their results, press **Open level 2**, and later **Open level 3**. Players see a short guide to what's new in that level under their results, with a "Start level N" button, so everyone starts once they've read it. Players still busy with the previous level get the same button when they finish.
 4. **Projector view** hides the host controls and the hidden nicknames, so you can put the leaderboard on the big screen. Press Esc to leave it.
 5. **Hide** takes an offensive nickname off the leaderboard. That player can keep playing.
 6. Before the next group, press **New workshop**. Everyone goes back to the nickname screen. Older results stay saved: choose them under "Workshop".
